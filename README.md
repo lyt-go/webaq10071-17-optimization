@@ -15,6 +15,8 @@
 │   ├── src/views/WorkbenchView.vue|tsx  全部模块共享工作台
 │   ├── src/domain/           每个模块独立数据计算与状态逻辑
 │   ├── src/api/local-service.ts   本地数据服务：列表、筛选、动作流转、导出
+│   ├── src/api/full-export.ts    完整 JSON 导出：快照、分块序列化、回执与领取
+│   ├── src/components/ExportReceipts.vue  导出回执面板（侧边栏）
 │   ├── src/data/             模块元数据 / 示例数据 / localStorage 持久化
 │   └── vite.config.ts        dev server 配置（open: false，无 /api 代理）
 ├── .gitignore
@@ -69,4 +71,15 @@ npm run build
   `frontend/src/data/seed.ts`。
 - 状态流转由 `local-service.ts` 统一落盘，模块级字段校验和动作规则在
   `frontend/src/domain/<模块>.ts`，共享页面不写业务判断。
+- 完整 JSON 导出走「回执」流程（`full-export.ts`）：
+  - 点击「导出JSON」时先对全部数据做一次快照，之后（本标签或其它标签）新增的登记
+    不会掺进这一份报告，报告要么整份包含、要么整份不含新增记录。
+  - 序列化按模块/按行分小块进行，块间用 `MessageChannel` 让出主线程，避免大报告
+    把输入响应卡住；全量 3000 条带附注记录在 6 倍 CPU 限速下最长可交互间隔仍低于 60 ms。
+  - 报告生成完进入「可领取」，在侧边栏回执面板领取后才下载。回执的总条数、各模块
+    记录数与文件逐项一致；「准备中」或「已取消」的回执没有可下载内容。
+  - 已领取的回执可随时「重新打开」，下载的仍是当初那一份文件（内容缓存在 IndexedDB），
+    即使之后其它标签又登记了新记录也不受影响。取消的报告不会留下半份文件。
+- 回执保存在 `load-timeline:export-receipts`，报告分块存在 IndexedDB
+  `load-timeline-exports`；清理 `load-timeline:entries` 后建议一并清掉这两项。
 - 想回到初始数据：清掉浏览器里 `load-timeline:entries` 这一项，或调用 `resetModule(模块)`。

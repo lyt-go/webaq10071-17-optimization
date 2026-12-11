@@ -188,20 +188,6 @@ export function exportAllJson(): FullExportData {
   }
 }
 
-export function downloadAllJson(): void {
-  const exportData = exportAllJson()
-  const json = JSON.stringify(exportData, null, 2)
-  const blob = new Blob([json], { type: 'application/json' })
-  const url = URL.createObjectURL(blob)
-  const anchor = document.createElement('a')
-  anchor.href = url
-  anchor.download = `full-export-load-timeline-${Date.now()}.json`
-  document.body.appendChild(anchor)
-  anchor.click()
-  document.body.removeChild(anchor)
-  URL.revokeObjectURL(url)
-}
-
 // ========== 数据导入与校验 ==========
 
 export interface ImportResult {

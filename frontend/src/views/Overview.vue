@@ -7,7 +7,7 @@
       </div>
       <div class="page-actions">
         <button class="btn" type="button" @click="refresh">重新统计</button>
-        <button class="btn primary" type="button" @click="downloadJson">导出JSON</button>
+        <button class="btn primary" type="button" data-testid="start-json-export" @click="downloadJson">导出JSON</button>
         <button class="btn" type="button" @click="downloadCsv">导出CSV</button>
       </div>
     </header>
@@ -69,9 +69,9 @@ import {
   loadOverview,
   aggregateByPagePath,
   type PageLoadAggregation,
-  downloadAllJson,
   downloadCrossModuleCsv,
 } from '@/api/local-service'
+import { beginFullExport } from '@/api/export-store'
 import type { OverviewResult } from '@/data/types'
 
 const cards = ref<OverviewResult['cards']>([])
@@ -102,7 +102,9 @@ function healthLabel(row: { pending: number; abnormal: number }): string {
 }
 
 function downloadJson() {
-  try { downloadAllJson() } catch { /* noop */ }
+  // 只发起导出并生成回执；报告准备完成后由回执面板领取，避免一次性
+  // 序列化卡住主线程。
+  beginFullExport()
 }
 
 function downloadCsv() {

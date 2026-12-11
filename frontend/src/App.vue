@@ -8,7 +8,8 @@
         </RouterLink>
       </nav>
       <div class="side-footer">
-        <button class="btn-side ghost" type="button" @click="downloadFullReport">完整导出JSON</button>
+        <ExportReceipts />
+        <button class="btn-side ghost" type="button" data-testid="sidebar-export" @click="downloadFullReport">完整导出JSON</button>
         <button class="btn-side ghost" type="button" @click="downloadCrossModule">跨模块CSV</button>
         <button class="btn-side ghost" type="button" @click="resetAll">重置全部数据</button>
       </div>
@@ -25,13 +26,16 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { downloadAllJson, downloadCrossModuleCsv, batchResetAll, generateCrossModuleReport } from '@/api/local-service'
+import { downloadCrossModuleCsv, batchResetAll, generateCrossModuleReport } from '@/api/local-service'
+import { beginFullExport, initExportReceipts } from '@/api/export-store'
+import ExportReceipts from '@/components/ExportReceipts.vue'
 
 const reportSummary = ref('')
 
 const metaInfo = computed(() => reportSummary.value)
 
 onMounted(() => {
+  initExportReceipts()
   try {
     const report = generateCrossModuleReport()
     reportSummary.value = `共${report.totalModules}个模块，${report.totalEntries}条记录`
@@ -41,9 +45,7 @@ onMounted(() => {
 })
 
 function downloadFullReport() {
-  try {
-    downloadAllJson()
-  } catch { /* noop */ }
+  beginFullExport()
 }
 
 function downloadCrossModule() {
